@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NetProbe Apex — Free Speed Test, Room Compare &amp; 2X Turbo Data Waster</title>
+  <meta name="theme-color" content="#09090b" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"NetProbe Apex","short_name":"NetProbe","start_url":".","display":"standalone","background_color":"#09090b","theme_color":"#22d3ee"}' />
+  <title>NetProbe Apex — Free Speed Test, ISP Plan Check &amp; 2X Turbo Data Waster</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -20,7 +22,8 @@
           <button type="button" class="theme-dot" data-theme="purple" style="background:#c084fc"></button>
           <button type="button" class="theme-dot" data-theme="amber" style="background:#fbbf24"></button>
         </div>
-        <div class="lifetime-pill" id="lifetime-burned">Total Burned: 0.00 MB</div>
+        <div class="today-pill" id="today-burned">Today: 0.00 MB</div>
+        <div class="lifetime-pill" id="lifetime-burned">All-Time: 0.00 MB</div>
         <div class="status-pill" id="live-status">Ready</div>
       </div>
     </header>
@@ -32,7 +35,10 @@
         <div class="rec-item"><span>Best Upload:</span><strong class="green" id="rec-ul">—</strong></div>
         <div class="rec-item"><span>Lowest Ping:</span><strong class="purple" id="rec-ping">—</strong></div>
       </div>
-      <button type="button" id="btn-reset-records" class="btn-mini">Reset Bests</button>
+      <div class="rec-actions">
+        <span class="kbd-hint">Shortcuts: <b>Space</b> Start/Stop &bull; <b>1-3</b> Tabs</span>
+        <button type="button" id="btn-reset-records" class="btn-mini">Reset Bests</button>
+      </div>
     </div>
 
     <nav class="tabs">
@@ -42,20 +48,22 @@
     </nav>
 
     <!-- =====================================================
-         TAB 1: SPEED TEST, COMPARISON & AUTO-SCHEDULER
+         TAB 1: SPEED TEST, PLAN VERIFIER & COMPARISON
     ====================================================== -->
     <section id="tab-speed" class="tab-panel active">
       <div class="card hero-card">
         <div class="card-head">
           <div>
             <h2>Internet Speed &amp; Quality Test</h2>
-            <p class="sub" id="test-sub">Measures speed, lag under load, packet loss, ISP throttling, and compares runs.</p>
+            <p class="sub" id="test-sub">Measures speed, lag under load, packet loss, ISP throttling, and checks your plan speed.</p>
           </div>
           <div class="btn-group">
             <div class="test-mode-toggle">
               <button type="button" class="smode-btn active" data-smode="quick">Quick (~12s)</button>
-              <button type="button" class="smode-btn" data-smode="deep">Deep Stress (~24s)</button>
+              <button type="button" class="smode-btn" data-smode="deep">Deep (~24s)</button>
+              <button type="button" class="smode-btn" data-smode="dual">Dual DL+UL</button>
             </div>
+            <button id="btn-ping-only" class="btn btn-dark" title="Test ping &amp; jitter in 3 seconds using almost zero data">Ping Only (3s)</button>
             <button id="btn-copy-result" class="btn btn-dark hidden">Copy Result</button>
             <button id="btn-share-card" class="btn btn-dark hidden">Save Image</button>
             <button id="btn-start-speed" class="btn btn-accent">Start Speed Test</button>
@@ -63,22 +71,34 @@
           </div>
         </div>
 
-        <!-- ROOM TAG & AUTO-REPEAT SCHEDULER BAR -->
+        <!-- ROOM TAG, PLAN SPEED & CONTINUOUS LOOP BAR -->
         <div class="speed-tools-bar">
           <div class="spot-box">
-            <span>Location / Room Tag:</span>
-            <input type="text" id="spot-tag-input" placeholder="e.g. Bedroom, Living Room, 5G" />
+            <span>Room Tag:</span>
+            <input type="text" id="spot-tag-input" placeholder="e.g. Bedroom, Hall, 5G" />
+            <span>Plan (Mbps):</span>
+            <input type="number" id="plan-speed-input" min="1" placeholder="e.g. 100" class="plan-num-input" />
           </div>
           <div class="auto-box">
-            <span>Auto-Repeat:</span>
+            <span>Repeat:</span>
             <div class="auto-pills" id="auto-test-pills">
-              <button type="button" class="auto-pill active" data-mins="0">Off</button>
-              <button type="button" class="auto-pill" data-mins="5">5m</button>
-              <button type="button" class="auto-pill" data-mins="15">15m</button>
-              <button type="button" class="auto-pill" data-mins="30">30m</button>
+              <button type="button" class="auto-pill active" data-mode="off">Off</button>
+              <button type="button" class="auto-pill" data-mode="loop">Continuous Loop</button>
+              <button type="button" class="auto-pill" data-mode="1">Every 1m</button>
+              <button type="button" class="auto-pill" data-mode="5">5m</button>
+              <button type="button" class="auto-pill" data-mode="15">15m</button>
+              <button type="button" class="auto-pill" data-mode="30">30m</button>
             </div>
             <strong class="auto-countdown" id="auto-countdown"></strong>
           </div>
+        </div>
+
+        <!-- LOOP / SESSION RUNNING AVERAGE BAR -->
+        <div class="loop-stats-bar hidden" id="loop-stats-bar">
+          <strong class="accent" id="loop-run-count">Loop Runs: 0</strong>
+          <span id="loop-avg-dl">Avg Down: —</span>
+          <span id="loop-avg-ul">Avg Up: —</span>
+          <span id="loop-avg-ping">Avg Ping: —</span>
         </div>
 
         <!-- OVERALL SCORE BANNER -->
@@ -87,7 +107,7 @@
             <div class="score-circle" id="score-num">--</div>
             <div>
               <div class="score-title" id="score-rank">Run a test to get your Connection Score (0–100)</div>
-              <div class="score-desc" id="score-tip">Checks speed, stability, lag under load, and packet loss.</div>
+              <div class="score-desc" id="score-tip">Checks speed, stability, lag under load, packet loss, and plan delivery.</div>
             </div>
           </div>
           <div class="score-badges" id="score-badges"></div>
@@ -140,12 +160,12 @@
         <!-- REAL-WORLD ACTIVITY & DOWNLOAD TIME CALCULATOR -->
         <div class="two-col sub-panels">
           <div class="mini-panel">
-            <h4>What Your Internet Can Handle</h4>
+            <h4>Streaming &amp; Gaming Capacity</h4>
             <div class="readiness-grid">
-              <div class="ready-item" id="ready-4k"><span>4K HDR Streaming</span><strong>—</strong></div>
-              <div class="ready-item" id="ready-gaming"><span>Online Gaming (Low Lag)</span><strong>—</strong></div>
+              <div class="ready-item" id="ready-4k"><span>Max Video Quality</span><strong>—</strong></div>
+              <div class="ready-item" id="ready-streams"><span>Simultaneous 4K Streams</span><strong>—</strong></div>
+              <div class="ready-item" id="ready-gaming"><span>Competitive Gaming (Low Lag)</span><strong>—</strong></div>
               <div class="ready-item" id="ready-calls"><span>HD Video Calls</span><strong>—</strong></div>
-              <div class="ready-item" id="ready-downloads"><span>Large File Downloads</span><strong>—</strong></div>
             </div>
           </div>
 
@@ -165,21 +185,55 @@
             </div>
           </div>
         </div>
+
+        <!-- ROOM, ISP & TIME-OF-DAY LEADERBOARD -->
+        <div class="mini-panel spot-compare-panel" id="spot-compare-panel">
+          <div class="eta-head">
+            <div class="group-toggle-wrap">
+              <h4>Speed Leaderboard</h4>
+              <div class="group-pills" id="group-by-pills">
+                <button type="button" class="g-pill active" data-group="spot">By Room Tag</button>
+                <button type="button" class="g-pill" data-group="isp">By ISP / Network</button>
+                <button type="button" class="g-pill" data-group="time">By Time of Day</button>
+              </div>
+            </div>
+            <span class="sub" id="spot-best-label">Compare rooms, Wi-Fi vs 5G, or peak hours</span>
+          </div>
+          <div class="spot-cards-grid" id="spot-cards-grid">
+            <div class="empty-sm">Run speed tests to compare rooms, providers, or morning vs night speeds.</div>
+          </div>
+        </div>
+
+        <!-- SIDE-BY-SIDE TEST COMPARISON -->
+        <div class="mini-panel spot-compare-panel" id="head2head-panel">
+          <div class="eta-head">
+            <h4>Compare Any Two Saved Tests</h4>
+            <div class="h2h-selects">
+              <select id="h2h-select-a"></select>
+              <span>vs</span>
+              <select id="h2h-select-b"></select>
+            </div>
+          </div>
+          <div class="h2h-grid" id="h2h-result">
+            <div class="empty-sm">Run at least 2 speed tests to compare them head-to-head.</div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- =====================================================
-         TAB 2: 2X TURBO DATA WASTER + BATTERY GUARD
+         TAB 2: 2X TURBO DATA WASTER + BACKGROUND WORKER + LAG GUARD
     ====================================================== -->
     <section id="tab-waster" class="tab-panel">
       <div class="card hero-card">
         <div class="card-head">
           <div>
-            <h2>2X Turbo Data Waster</h2>
-            <p class="sub">Burns mobile or Wi-Fi data in RAM at maximum speed. Nothing is saved to storage.</p>
+            <h2>Hyper-Speed Data Waster (Multi-CDN + 64 Streams)</h2>
+            <p class="sub">Pulls &amp; pushes 100MB chunks across multiple global CDN endpoints simultaneously in RAM. Zero files saved.</p>
           </div>
           <div class="btn-group">
             <button id="btn-add-1gb" class="btn btn-dark hidden">+1 GB Target</button>
+            <button id="btn-pause-waste" class="btn btn-dark hidden">Pause</button>
             <button id="btn-start-waste" class="btn btn-red">Start Wasting Data</button>
             <button id="btn-stop-waste" class="btn btn-dark hidden">Stop</button>
           </div>
@@ -201,8 +255,9 @@
         <div class="waster-controls">
           <div class="control-box">
             <div class="mode-switch">
-              <button type="button" class="mode-btn active" data-wmode="size">Burn by Size</button>
-              <button type="button" class="mode-btn" data-wmode="timer">Burn by Timer</button>
+              <button type="button" class="mode-btn active" data-wmode="size">By Size</button>
+              <button type="button" class="mode-btn" data-wmode="timer">By Timer</button>
+              <button type="button" class="mode-btn" data-wmode="clock">Until Clock Time</button>
             </div>
 
             <!-- Size Mode -->
@@ -236,20 +291,32 @@
                 <button type="button" id="btn-apply-min" class="btn-mini">Set Mins</button>
               </div>
             </div>
+
+            <!-- Clock Mode -->
+            <div id="wmode-clock" class="mode-pane hidden">
+              <div class="preset-row">
+                <button type="button" class="c-preset active" data-clock="23:55">11:55 PM (Before Reset)</button>
+                <button type="button" class="c-preset" data-clock="23:59">11:59 PM</button>
+              </div>
+              <div class="custom-row">
+                <input type="time" id="target-clock-input" value="23:55" />
+                <button type="button" id="btn-apply-clock" class="btn-mini">Set Time</button>
+              </div>
+            </div>
           </div>
 
           <div class="control-box">
             <div class="slider-head">
               <label for="thread-slider">Parallel Streams (Burn Power)</label>
-              <strong id="thread-label" class="red">16 Streams</strong>
+              <strong id="thread-label" class="red">32 Streams</strong>
             </div>
-            <input type="range" id="thread-slider" min="1" max="32" value="16" />
+            <input type="range" id="thread-slider" min="1" max="64" value="32" />
 
             <div class="speed-cap-row">
               <span>Burn Mode:</span>
               <div class="cap-btns" id="dir-buttons">
-                <button type="button" class="dir-btn active" data-dir="down">Download Only</button>
-                <button type="button" class="dir-btn" data-dir="both">Down + Up (2X Fast)</button>
+                <button type="button" class="dir-btn" data-dir="down">Download Only</button>
+                <button type="button" class="dir-btn active" data-dir="both">Down + Up (2X Fast)</button>
               </div>
             </div>
 
@@ -260,8 +327,11 @@
                 <button type="button" class="cap-btn" data-cap="2">2 MB/s</button>
                 <button type="button" class="cap-btn" data-cap="5">5 MB/s</button>
                 <button type="button" class="cap-btn" data-cap="15">15 MB/s</button>
+                <input type="number" id="custom-cap-input" min="0.5" step="0.5" placeholder="MB/s" class="mini-cap-input" />
               </div>
             </div>
+
+            <div class="est-finish-line" id="waste-est-line">Est. Finish: Set target &amp; start burning</div>
 
             <div class="toggles-row">
               <label class="wake-row">
@@ -276,6 +346,10 @@
                 <input type="checkbox" id="chk-bat-guard" checked />
                 <span>Stop if battery &lt;15%</span>
               </label>
+              <label class="wake-row">
+                <input type="checkbox" id="chk-lag-guard" />
+                <span>Auto-pause if ping &gt;150ms</span>
+              </label>
             </div>
           </div>
         </div>
@@ -289,7 +363,7 @@
           <div class="metric-box">
             <span class="label">LIVE BURN SPEED</span>
             <div class="value" id="waste-speed">0.00 MB/s</div>
-            <span class="unit" id="waste-mbps">0.00 Mbps &bull; Peak: 0 MB/s</span>
+            <span class="unit" id="waste-mbps">0.00 Mbps &bull; ~0.0 GB/hr</span>
           </div>
           <div class="metric-box">
             <span class="label">TIME / REMAINING</span>
@@ -315,7 +389,7 @@
     </section>
 
     <!-- =====================================================
-         TAB 3: GLOBAL PING, DNS RECORDS & DEVICE SPECS
+         TAB 3: GLOBAL PING, NAT TYPE, DNS & OUTAGE LOG
     ====================================================== -->
     <section id="tab-info" class="tab-panel">
       <!-- GLOBAL GAMING & CLOUD REGION PING GRID -->
@@ -358,10 +432,31 @@
         </div>
       </div>
 
+      <!-- ALL-AT-ONCE POPULAR APPS & SERVICES CHECK -->
+      <div class="card">
+        <div class="card-head-sm">
+          <div>
+            <h3>Live App &amp; Service Ping Check</h3>
+            <p class="sub">Checks if major apps are online and how fast they respond from your connection.</p>
+          </div>
+          <button id="btn-ping-sites" class="btn-mini">Re-Ping Apps</button>
+        </div>
+        <div class="services-grid">
+          <div class="srv-box"><span>Cloudflare</span><strong id="srv-cf">...</strong></div>
+          <div class="srv-box"><span>Google</span><strong id="srv-google">...</strong></div>
+          <div class="srv-box"><span>YouTube</span><strong id="srv-yt">...</strong></div>
+          <div class="srv-box"><span>Instagram</span><strong id="srv-ig">...</strong></div>
+          <div class="srv-box"><span>WhatsApp</span><strong id="srv-wa">...</strong></div>
+          <div class="srv-box"><span>Discord</span><strong id="srv-discord">...</strong></div>
+          <div class="srv-box"><span>Steam</span><strong id="srv-steam">...</strong></div>
+          <div class="srv-box"><span>GitHub</span><strong id="srv-gh">...</strong></div>
+        </div>
+      </div>
+
       <div class="two-col">
         <div class="card">
           <div class="card-head-sm">
-            <h3>IP, Provider &amp; Location Details</h3>
+            <h3>IP, Provider &amp; Gaming NAT Type</h3>
             <button id="btn-refresh-info" class="btn-mini">Refresh Info</button>
           </div>
           <div class="info-list">
@@ -370,7 +465,7 @@
             <div class="info-row"><span>Internet Provider (ISP)</span><strong id="info-isp">Loading...</strong></div>
             <div class="info-row"><span>City &amp; State</span><strong id="info-city">Loading...</strong></div>
             <div class="info-row"><span>Country &amp; Postal</span><strong id="info-country">Loading...</strong></div>
-            <div class="info-row"><span>Nearest Edge Server</span><strong id="info-colo">Loading...</strong></div>
+            <div class="info-row"><span>Gaming NAT Type</span><strong id="info-nat">Checking...</strong></div>
             <div class="info-row"><span>VPN / Timezone Check</span><strong id="info-vpn">Checking...</strong></div>
             <div class="info-row"><span>Local Wi-Fi / LAN IP</span><strong id="info-local-ip">Checking...</strong></div>
           </div>
@@ -378,42 +473,67 @@
 
         <div class="card">
           <div class="card-head-sm">
-            <h3>DNS Speed Race, Apps &amp; Screen Hz</h3>
-            <button id="btn-ping-sites" class="btn-mini">Re-Test All</button>
+            <h3>DNS Speed Race, Router &amp; Hardware</h3>
+            <button id="btn-retest-dns" class="btn-mini">Re-Test DNS</button>
           </div>
           <div class="info-list">
             <div class="info-row"><span>Cloudflare DNS (1.1.1.1)</span><strong id="dns-cf">Testing...</strong></div>
             <div class="info-row"><span>Google DNS (8.8.8.8)</span><strong id="dns-google">Testing...</strong></div>
             <div class="info-row"><span>Fastest DNS Winner</span><strong id="dns-winner" class="accent">Checking...</strong></div>
-            <div class="info-row"><span>Google / YouTube Ping</span><strong id="ping-gy">...</strong></div>
-            <div class="info-row"><span>GitHub / Discord Ping</span><strong id="ping-gd">...</strong></div>
+            <div class="info-row"><span>Nearest Edge Server</span><strong id="info-colo">Loading...</strong></div>
             <div class="info-row"><span>Screen Refresh Rate</span><strong id="info-hz" class="green">Measuring...</strong></div>
             <div class="info-row"><span>Connection Security</span><strong id="info-sec">Checking...</strong></div>
             <div class="info-row"><span>Device, OS &amp; Battery</span><strong id="info-hw">Detecting...</strong></div>
+            <div class="info-row">
+              <span>Router Admin Shortcuts</span>
+              <strong>
+                <a href="http://192.168.1.1" target="_blank" rel="noopener" class="router-link">192.168.1.1</a> &bull;
+                <a href="http://192.168.0.1" target="_blank" rel="noopener" class="router-link">192.168.0.1</a>
+              </strong>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- FULL WEBSITE DNS & IP INSPECTOR -->
+      <!-- UPGRADED WEBSITE PING & MULTI-RECORD DNS INSPECTOR -->
       <div class="card">
         <div class="card-head-sm">
           <div>
-            <h3>Website Ping &amp; Full DNS Inspector</h3>
-            <p class="sub">Check live ping, IPv4, IPv6, mail servers, and name servers of any website.</p>
+            <h3>Website Ping, DNS Resolver Race &amp; Record Inspector</h3>
+            <p class="sub">Multi-sample ping (Min/Avg/Max/Jitter), Cloudflare vs Google DNS lookup timing, A, AAAA, MX, NS &amp; TXT records.</p>
           </div>
-          <button type="button" id="btn-copy-ips" class="btn-mini hidden">Copy IPs</button>
+          <div class="btn-group">
+            <select id="dns-resolver-select" class="mini-select" title="DNS Resolver">
+              <option value="https://dns.google/resolve">Google DNS (8.8.8.8)</option>
+              <option value="https://cloudflare-dns.com/dns-query">Cloudflare DNS (1.1.1.1)</option>
+            </select>
+            <button type="button" id="btn-copy-ips" class="btn-mini hidden">Copy IPs</button>
+          </div>
+        </div>
+        <div class="quick-domains" id="quick-domains">
+          <button type="button" class="q-dom" data-dom="jio.com">jio.com</button>
+          <button type="button" class="q-dom" data-dom="airtel.in">airtel.in</button>
+          <button type="button" class="q-dom" data-dom="instagram.com">instagram.com</button>
+          <button type="button" class="q-dom" data-dom="netflix.com">netflix.com</button>
+          <button type="button" class="q-dom" data-dom="steampowered.com">steampowered.com</button>
         </div>
         <div class="custom-site-row">
-          <input type="text" id="custom-domain-input" placeholder="Enter website (e.g. instagram.com, netflix.com, jio.com)" />
-          <button type="button" id="btn-check-domain" class="btn btn-accent">Inspect Website</button>
+          <input type="text" id="custom-domain-input" placeholder="Enter website or comma-separated list (e.g. google.com, github.com)" />
+          <button type="button" id="btn-check-domain" class="btn btn-accent">Inspect &amp; Ping</button>
+          <button type="button" id="btn-batch-ping" class="btn btn-dark">Batch Ping</button>
         </div>
+        <div class="recent-dom-chips hidden" id="recent-dom-chips"></div>
         <div class="domain-result hidden" id="domain-result-box">
           <div class="info-row"><span>Target Website</span><strong id="dom-name">—</strong></div>
-          <div class="info-row"><span>Response Ping</span><strong id="dom-ping">—</strong></div>
+          <div class="info-row"><span>Multi-Ping (5 Samples)</span><strong id="dom-ping">—</strong></div>
+          <div class="info-row"><span>DNS Query Speed</span><strong id="dom-dns-ms">—</strong></div>
           <div class="info-row"><span>IPv4 Addresses (A)</span><strong id="dom-ips">—</strong></div>
           <div class="info-row"><span>IPv6 Addresses (AAAA)</span><strong id="dom-ipv6">—</strong></div>
-          <div class="info-row"><span>Mail &amp; Name Servers</span><strong id="dom-mx-ns">—</strong></div>
+          <div class="info-row"><span>Mail Servers (MX)</span><strong id="dom-mx">—</strong></div>
+          <div class="info-row"><span>Name Servers (NS)</span><strong id="dom-ns">—</strong></div>
+          <div class="info-row"><span>TXT / Security Records</span><strong id="dom-txt">—</strong></div>
         </div>
+        <div class="batch-results hidden" id="batch-results-box"></div>
       </div>
 
       <!-- LIVE CONTINUOUS PING MONITOR -->
@@ -421,9 +541,15 @@
         <div class="card-head-sm">
           <div>
             <h3>Live Ping Spike &amp; Outage Monitor (1s Heartbeat)</h3>
-            <p class="sub" id="monitor-stats">Watch your ping live to catch Wi-Fi lag spikes or drops.</p>
+            <p class="sub" id="monitor-stats">Watch your ping live to catch Wi-Fi lag spikes, jitter, or packet drops.</p>
           </div>
           <div class="btn-group">
+            <select id="monitor-target-select" class="mini-select" title="Server to monitor">
+              <option value="https://speed.cloudflare.com/__down?bytes=0">Cloudflare Edge</option>
+              <option value="https://www.google.com/generate_204">Google</option>
+              <option value="https://www.youtube.com/generate_204">YouTube</option>
+              <option value="https://discord.com/api/v10/gateway">Discord</option>
+            </select>
             <label class="wake-row">
               <input type="checkbox" id="chk-drop-alarm" />
               <span>Beep on lag spike</span>
@@ -436,20 +562,35 @@
           <canvas id="ping-chart" width="900" height="120"></canvas>
         </div>
       </div>
+
+      <!-- AUTOMATIC INTERNET DISCONNECT / OUTAGE LOG -->
+      <div class="card">
+        <div class="card-head-sm">
+          <div>
+            <h3>Automatic Wi-Fi / Internet Drop Log</h3>
+            <p class="sub">Automatically records every time your connection goes offline while this page is open.</p>
+          </div>
+          <button type="button" id="btn-clear-outages" class="btn-mini">Clear Drops</button>
+        </div>
+        <div class="outage-list" id="outage-list">
+          <div class="empty-sm">No internet drops detected. Connection is online.</div>
+        </div>
+      </div>
     </section>
 
     <!-- =====================================================
-         SAVED BROWSER HISTORY WITH FILTER & BACKUP
+         SAVED BROWSER HISTORY WITH TREND GRAPH, SEARCH & DELETE
     ====================================================== -->
     <section class="card history-card">
       <div class="card-head-sm">
         <div class="hist-left">
-          <h3>Saved History</h3>
+          <h3>Saved History &amp; Speed Trend</h3>
           <div class="filter-pills" id="history-filters">
             <button type="button" class="f-pill active" data-filter="ALL">All</button>
             <button type="button" class="f-pill" data-filter="SPEED">Speed Tests</button>
             <button type="button" class="f-pill" data-filter="WASTER">Data Waster</button>
           </div>
+          <input type="text" id="history-search" placeholder="Search room or ISP..." class="hist-search-input" />
         </div>
         <div class="btn-group">
           <button id="btn-export-csv" class="btn-mini">Export CSV</button>
@@ -459,21 +600,33 @@
           <button id="btn-clear-history" class="btn-mini">Clear</button>
         </div>
       </div>
+
+      <!-- HISTORICAL SPEED TREND CHART -->
+      <div class="chart-wrap trend-wrap" id="trend-chart-wrap">
+        <div class="chart-legend">
+          <span><i class="dot accent-bg"></i> Download Trend</span>
+          <span><i class="dot green-bg"></i> Upload Trend</span>
+          <span class="sub" id="trend-summary">Last 20 speed tests</span>
+        </div>
+        <canvas id="trend-chart" width="900" height="100"></canvas>
+      </div>
+
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Time</th>
               <th>Type</th>
-              <th>Location / Mode</th>
+              <th>Room / Network</th>
               <th>Download / Avg</th>
               <th>Upload</th>
               <th>Ping</th>
               <th>Data Used</th>
+              <th></th>
             </tr>
           </thead>
           <tbody id="history-body">
-            <tr><td colspan="7" class="empty">No tests run yet.</td></tr>
+            <tr><td colspan="8" class="empty">No tests run yet.</td></tr>
           </tbody>
         </table>
       </div>
